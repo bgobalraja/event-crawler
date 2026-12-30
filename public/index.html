@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Événements à Nîmes</title>
+<link rel="stylesheet" href="/style.css">
+<header>
+  <h1>Événements à Nîmes</h1>
+  <form id="f" role="search">
+    <input id="q" name="q" type="search" placeholder="Soirée jeux, flamenco, Carré d’Art…" aria-label="Rechercher" autofocus>
+    <div class="row" id="when">
+      <button type="button" data-w="all">À venir</button><button type="button" data-w="today">Aujourd’hui</button>
+      <button type="button" data-w="weekend">Ce week-end</button><button type="button" data-w="week">7 jours</button>
+      <label>du <input type="date" name="from"></label><label>au <input type="date" name="to"></label>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" name="free" value="1"> Gratuit</label>
+      <select name="city" aria-label="Commune"><option value="">Toutes les communes</option></select>
+      <select name="maxKm" aria-label="Distance"><option value="">Toute distance</option><option value="5">5 km de Nîmes</option><option value="15">15 km</option><option value="25">25 km</option></select>
+      <select name="sort" aria-label="Tri"><option value="date">Par date</option><option value="relevance">Par pertinence</option></select>
+    </div>
+    <div class="row" id="cats"></div>
+  </form>
+</header>
+<main>
+  <aside>
+    <div class="month"><button id="prev" aria-label="Mois précédent">‹</button><strong id="mname"></strong><button id="next" aria-label="Mois suivant">›</button></div>
+    <div id="grid"></div>
+    <p><a id="ics">Exporter ces résultats (.ics)</a></p>
+    <p><button id="add">Ajouter un événement</button></p>
+    <p><button id="collect">Actualiser les sources</button></p>
+    <div id="runs"></div>
+  </aside>
+  <section><p id="count" aria-live="polite"></p><div id="list"></div><button id="more" hidden>Afficher la suite</button></section>
+</main>
+<dialog id="dlg"><form id="new">
+  <h2>Ajouter un événement</h2>
+  <label>Titre <input name="title" required></label>
+  <label>Début <input name="start" type="datetime-local" required></label>
+  <label>Fin <input name="end" type="datetime-local"></label>
+  <label>Lieu <input name="venue"></label>
+  <label>Commune <input name="city" value="Nîmes"></label>
+  <label>Lien <input name="url" type="url"></label>
+  <label>Description <textarea name="description" rows="4"></textarea></label>
+  <label class="check"><input name="free" type="checkbox"> Gratuit</label>
+  <p id="err" role="alert"></p>
+  <div class="row"><button>Enregistrer</button><button type="button" id="cancel">Annuler</button></div>
+</form></dialog>
+<script type="module" src="/app.js"></script>
+</html>

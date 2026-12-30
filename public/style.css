@@ -1,0 +1,33 @@
+:root { color-scheme: light dark; --bg: light-dark(#fff, #15181c); --ink: light-dark(#1d2329, #e8eaed); --mute: light-dark(#5a6570, #a0a9b2); --line: light-dark(#d9dee3, #333a42); --accent: light-dark(#a3271f, #ff8f80); --free: light-dark(#17693c, #6fd39b) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif }
+header, main { max-width: 1080px; margin: auto; padding: 20px }
+header { border-bottom: 1px solid var(--line) }
+h1 { margin: 0 0 12px; font-size: 24px }
+h2 { font-size: 17px; margin: 24px 0 4px }
+h3 { font-size: 16px; margin: 0 }
+input, select, button, textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px }
+button { cursor: pointer }
+button[aria-pressed=true] { border-color: var(--accent); color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+#q { width: 100%; font-size: 19px; padding: 10px 14px }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center }
+a { color: var(--accent) }
+main { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px }
+.month { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px }
+#grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center }
+#grid span { color: var(--mute); font-size: 13px }
+#grid button { border-color: transparent; padding: 3px 0; font-size: 14px; line-height: 1.2 }
+#grid button:disabled { color: var(--mute); cursor: default }
+#grid button.sel { border-color: var(--accent) }
+#grid small { display: block; font-size: 11px; color: var(--accent); min-height: 13px }
+#runs, #count, .meta { color: var(--mute); font-size: 14px }
+#count { margin: 0 }
+article { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere }
+article p { margin: 4px 0 0 }
+.free { color: var(--free); font-weight: 600 }
+dialog { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(460px, 94vw) }
+dialog label:not(.check) { display: grid; margin-top: 8px }
+#err { color: var(--accent) }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr) } section { order: -1 } #cats { flex-wrap: nowrap; overflow-x: auto } #cats button { flex: none } }
