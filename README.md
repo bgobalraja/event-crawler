@@ -24,11 +24,15 @@ Pour une mise à jour chaque matin à 7 h, avec `crontab -e` :
 | Source | Lecture |
 | --- | --- |
 | Musée de la Romanité | pages de l'agenda |
+| Théâtre Le Périscope (résidences comprises) | fiches citées dans le plan du site |
+| La Maison danse, Uzès | pages de la saison |
 | Office de tourisme de Nîmes | fiches citées dans le plan du site |
 | Gard Tourisme | fiches citées dans le plan du site |
 | OpenAgenda | jeu de données public d'Opendatasoft, sans clé |
 
 Un même événement vu par plusieurs sources n'apparaît qu'une fois ; la première source du tableau l'emporte.
+
+Les filtres « associatif » et « résidence » retrouvent aussi les événements dont le texte cite une association ou une résidence, quelle que soit leur catégorie : un loto du comité des fêtes sort dans « jeux » et dans « associatif ».
 
 Les textes et images restent la propriété des sites d'origine. L'usage prévu est personnel : avant d'ouvrir l'application au public, vérifie les conditions de réutilisation de chaque source.
 
