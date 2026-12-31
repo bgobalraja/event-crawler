@@ -68,7 +68,8 @@ export async function runApp(cwd = ROOT, env: Record<string, string> = {}): Prom
   process.on('SIGINT', () => { stopped = true })
   for (const signal of ['SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { stopped = true; app.kill('SIGTERM') })
   const code = await new Promise<number | null>(done => app.on('exit', done))
-  if (code && !stopped) throw new Stop("L'application s'est arrêtée sur une erreur.")
+  // 143 : arrêtée normalement par un « app:update » lancé dans un autre terminal.
+  if (code && code !== 143 && !stopped) throw new Stop("L'application s'est arrêtée sur une erreur.")
 }
 
 /** Exécute une commande et affiche les erreurs prévues sans la pile d'appels. */
