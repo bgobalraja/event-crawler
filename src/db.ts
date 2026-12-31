@@ -1,10 +1,11 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { fileURLToPath } from 'node:url'
 import { classify, distanceKm, parseFree, plain, safeUrl } from './normalize.ts'
 import type { EventInput } from './types.ts'
 
-export const DB_PATH = process.env.DB_PATH ?? new URL('../data/events.db', import.meta.url).pathname
+export const DB_PATH = process.env.DB_PATH ?? fileURLToPath(new URL('../data/events.db', import.meta.url))
 
 export function openDb(path = DB_PATH): DatabaseSync {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })

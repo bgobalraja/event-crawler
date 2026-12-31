@@ -110,7 +110,9 @@ export async function restoreBackup(dir: string, dbPath = DB_PATH): Promise<void
   const manifest = verify(dir)
   mkdirSync(dirname(dbPath), { recursive: true })
   const source = new DatabaseSync(join(dir, 'base.db'), { readOnly: true })
-  try { await backup(source, dbPath) } finally { source.close() }
+  try { await backup(source, dbPath) } catch (e) {
+    throw new Stop(`La base n'a pas été remplacée, sans doute parce qu'une collecte est en cours. Réessaie dans un instant. (${(e as Error).message})`)
+  } finally { source.close() }
   const db = openDb(dbPath) // crée aussi les tables ajoutées depuis la sauvegarde
   try {
     const rows = countRows(db)

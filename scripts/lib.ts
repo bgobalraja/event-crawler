@@ -42,13 +42,15 @@ export function summarize({ dir, manifest, copy }: Backup): void {
   if (copy.state === 'échec') console.warn(`Attention, copie non faite : ${copy.detail}`)
 }
 
+// Sans locale UTF-8, lsof écrit les accents des chemins sous la forme \xc3\xa9.
+const decode = (path?: string) => path?.replace(/(?:\\x[0-9a-f]{2})+/g, s => Buffer.from(s.replaceAll('\\x', ''), 'hex').toString())
 const lsof = (...args: string[]) => spawnSync('lsof', args, { encoding: 'utf8' }).stdout ?? ''
 
 /** Arrête l'application si elle tourne depuis ce dossier. Un autre programme n'est jamais touché. */
 export async function stopApp(port: number): Promise<void> {
   const listening = () => lsof('-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t').trim().split('\n').filter(Boolean)
   for (const pid of listening()) {
-    const dir = lsof('-a', '-p', pid, '-d', 'cwd', '-Fn').match(/^n(.+)$/m)?.[1]
+    const dir = decode(lsof('-a', '-p', pid, '-d', 'cwd', '-Fn').match(/^n(.+)$/m)?.[1])
     if (dir !== ROOT) throw new Stop(`Le port ${port} est pris par un autre programme (${pid}, ${dir}).`)
     process.kill(Number(pid), 'SIGTERM')
   }
@@ -62,9 +64,11 @@ export async function stopApp(port: number): Promise<void> {
 export async function runApp(cwd = ROOT, env: Record<string, string> = {}): Promise<void> {
   const app = spawn('npm', ['start'], { cwd, stdio: 'inherit', env: { ...process.env, ...env } })
   // Ctrl+C atteint aussi l'application : on attend sa fin pour ranger derrière elle.
-  process.on('SIGINT', () => {})
-  for (const signal of ['SIGTERM', 'SIGHUP'] as const) process.on(signal, () => app.kill('SIGTERM'))
-  await new Promise(done => app.on('exit', done))
+  let stopped = false
+  process.on('SIGINT', () => { stopped = true })
+  for (const signal of ['SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { stopped = true; app.kill('SIGTERM') })
+  const code = await new Promise<number | null>(done => app.on('exit', done))
+  if (code && !stopped) throw new Stop("L'application s'est arrêtée sur une erreur.")
 }
 
 /** Exécute une commande et affiche les erreurs prévues sans la pile d'appels. */

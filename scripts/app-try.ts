@@ -18,7 +18,10 @@ function checkout(branch: string): string {
   if (existsSync(dir)) {
     if (git(['status', '--porcelain'], dir)) throw new Stop(`Des fichiers sont modifiés dans ${dir}.`)
     git(['switch', '--detach', commit], dir)
-  } else git(['worktree', 'add', '--detach', dir, commit])
+  } else {
+    git(['worktree', 'prune']) // oublie le dossier d'essai s'il a été supprimé à la main
+    git(['worktree', 'add', '--detach', dir, commit])
+  }
   install(dir)
   return dir
 }

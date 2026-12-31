@@ -64,6 +64,19 @@ test('une sauvegarde abîmée est refusée sans toucher à la base', async t => 
   assert.equal(titles(db).length, 2)
 })
 
+test('restauration refusée pendant une écriture, sans rien changer', async t => {
+  const { dbPath, add } = setup(t)
+  const db = openDb(dbPath)
+  t.after(() => db.close())
+  add(db, '1', 'Soirée jeux')
+  const saved = await createBackup({ dbPath })
+  add(db, '2', 'Concert')
+  db.exec('BEGIN IMMEDIATE')
+  await assert.rejects(restoreBackup(saved.dir, dbPath), /n'a pas été remplacée/)
+  db.exec('ROLLBACK')
+  assert.equal(titles(db).length, 2)
+})
+
 test('copie sur un autre disque, et disque débranché', async t => {
   const { dir, dbPath, add } = setup(t)
   const db = openDb(dbPath)
