@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { collect } from '../src/collect.ts'
 import { openDb, upsert } from '../src/db.ts'
 import { toIcs } from '../src/ics.ts'
-import { classify, parseFree, toParis } from '../src/normalize.ts'
+import { classify, parseFree, themes, toParis } from '../src/normalize.ts'
 import { days, facets, search } from '../src/search.ts'
 import { parseDates } from '../src/dates.ts'
 import { parsePage as maisonDanse, withYear } from '../src/sources/maison-danse.ts'
@@ -86,6 +86,7 @@ test('un loto du comité des fêtes compte aussi comme associatif', () => {
   upsert(db, ev('3', 'Atelier danse', '2090-01-05', { description: 'Autour de leur résidence croisée à Nîmes.' }))
   assert.deepEqual(titles(search(db, { category: ['associatif'] })), ['Super loto'])
   assert.deepEqual(titles(search(db, { category: ['residence', 'concert'] })), ['Concert', 'Atelier danse'])
+  assert.deepEqual(themes('Théâtre', 'Une résidence de création'), ['residence'])
   assert.deepEqual(titles(search(db, { category: ['jeux'], q: 'loto' })), ['Super loto'])
   assert.deepEqual(facets(db).categories.filter(c => c.name === 'associatif' || c.name === 'residence').map(c => c.n), [1, 1])
 })
@@ -96,12 +97,17 @@ test('Périscope : résidence, lieu et heure de fin par défaut', () => {
   assert.deepEqual([r.category, r.venue, r.occurrences], ['residence', 'Théâtre Le Périscope', [{ start: '2027-02-15T10:00', end: '2027-02-20T19:00' }]])
   assert.match(r.description!, /demande au théâtre/)
   const s = periscope(page({ name: 'FANTÔME', startDate: '2026-10-3T20:00+1:00', endDate: '2026-10-3T23:59+1:00', description: '1hGRATUITSpectacle', location: [{ name: 'Mont Duplan', address: { streetAddress: '2 Allée de la Corderie, 30000 Nîmes' } }] }, 'event_type_2-hors-les-murs'), 'https://x/2')!
-  assert.deepEqual([s.venue, s.address, s.postcode, s.city, s.occurrences[0].end], ['Mont Duplan', '2 Allée de la Corderie', '30000', 'Nîmes', '2026-10-03T20:00'])
+  assert.deepEqual([s.venue, s.address, s.postcode, s.city, s.isFree, s.occurrences[0].end], ['Mont Duplan', '2 Allée de la Corderie', '30000', 'Nîmes', true, '2026-10-03T20:00'])
+  assert.equal(periscope('<script type="application/ld+json">{"@type":"Event","name":"a\\d"}</script>', 'https://x/3'), null)
 })
 
 test('Maison danse : année de la saison et période qui dépasse la première séance', () => {
   const url = 'https://www.lamaison-cdcn.fr/saison-2026-2027/article/la-machine'
   assert.equal(withYear('Du 29 octobre au 4 janvier', url), 'Du 29 octobre 2026 au 4 janvier 2027')
-  const e = maisonDanse('<h1>LA MACHINE</h1><h2>V. G.</h2><h3>Du \n29&nbsp;octobre&nbsp;au 4&nbsp;janvier</h3><div class="art-infos"><ul><li class="bold">jeudi 29 octobre à 16h00</li><li>Médiathèque</li></ul>', url, '2026-12-31')!
-  assert.deepEqual([e.venue, e.occurrences], ['Médiathèque', [{ start: '2026-10-29T00:00', end: '2027-01-04T23:59' }]])
+  const page = (h3: string, ...uls: string[]) => `<h1>LA MACHINE</h1><h2>V. G.</h2><h3>${h3}</h3><div class="art-infos">${uls.join('')}`
+  const ul = (day: string, venue: string, city: string) => `<ul><li class="bold">${day}</li><li>${venue}</li><li><a href="https://www.google.fr/maps/dir//Médiathèque, 1 rue X, 30700 ${city}"></a></li></ul>`
+  const read = (html: string) => maisonDanse(html, url, '2026-12-31').map(e => [e.sourceId.slice(url.length), e.venue, e.city, ...e.occurrences.map(o => `${o.start}>${o.end}`)])
+  assert.deepEqual(read(page('Du \n29&nbsp;octobre&nbsp;au 4&nbsp;janvier', ul('jeudi 29 octobre à 16h00', 'A', 'Uzès'), ul('vendredi 27 novembre à 14h30', 'B', 'Saint-Siffret'))),
+    [['', 'A', 'Uzès', '2026-10-29T16:00>2026-10-29T16:00'], ['#2', 'B', 'Saint-Siffret', '2026-11-27T00:00>2027-01-04T23:59']])
+  assert.deepEqual(read(page('Le 10 janvier', ul('dimanche 10 janvier à 14h30', 'A', 'Uzès'))), [['', 'A', 'Uzès', '2027-01-10T14:30>2027-01-10T14:30']])
 })

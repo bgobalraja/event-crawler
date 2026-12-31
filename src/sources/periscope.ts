@@ -15,7 +15,8 @@ const local = (s?: string): string | null => {
 export function parsePage(html: string, url: string): EventInput | null {
   const block = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(b => /"@type":\s*"Event"/.test(b))
   if (!block) return null
-  const e = JSON.parse(block.replace(/[\u0000-\u001f]+/g, ' ')) as Record<string, any>
+  let e: Record<string, any>
+  try { e = JSON.parse(block.replace(/[\u0000-\u001f]+/g, ' ')) } catch { return null }
   const start = local(e.startDate), end = local(e.endDate) ?? start
   if (!e.name || !start || !end) return null
   const tags = [...new Set([...html.matchAll(/\bevent_type(?:_\d)?-([a-z][a-z-]+)/g)].map(m => m[1]))]
@@ -23,6 +24,7 @@ export function parsePage(html: string, url: string): EventInput | null {
   const text = stripHtml(e.description ?? '')
   const place = [e.location].flat()[0]
   const [, street, postcode, city] = /^(.*?),?\s*(?:(\d{5})\s+(.+))?$/.exec(place?.address?.streetAddress ?? '') ?? []
+  const image = [e.image].flat()[0]
   const here = !place && !tags.includes('hors-les-murs')
   return {
     source: 'periscope', sourceId: url, url, title: decode(decode(e.name)),
@@ -30,10 +32,11 @@ export function parsePage(html: string, url: string): EventInput | null {
     keywords: tags.map(t => t.replace(/-/g, ' ')),
     // "arts de la marionnette" ne veut pas dire jeune public : ici, c'est souvent pour adultes.
     category: residence ? 'residence' : tags.includes('spectacles') ? 'spectacle' : undefined,
-    isFree: /GRATUIT(?!\w)/.test(text) ? true : null,
+    // L'en-tête se termine par la durée puis le tarif, collés : "6+│1hGRATUITSpectacle". Plus loin, "gratuit" parle d'un atelier annexe.
+    isFree: /(│|\dh\d*|min)\s*gratuit/i.test(text.slice(0, 160)) ? true : null,
     venue: here ? 'Théâtre Le Périscope' : place ? decode(place.name ?? '') : undefined,
     address: here ? '4 rue de la Vierge' : street ? decode(street) : undefined,
-    postcode: here ? '30000' : postcode, city: city ? decode(city) : 'Nîmes', image: e.image,
+    postcode: here ? '30000' : postcode, city: city ? decode(city) : 'Nîmes', image: typeof image === 'string' ? image : undefined,
     // 23:59 est la valeur par défaut du site quand la fin n'est pas saisie.
     occurrences: [{ start, end: end === `${start.slice(0, 10)}T23:59` && !start.endsWith('T00:00') ? start : end }],
   }

@@ -54,7 +54,7 @@ export function classify(title: string, keywords: string, description: string, v
 /** Thèmes qui s'ajoutent à la catégorie : un loto du comité des fêtes est à la fois un jeu et un rendez-vous associatif. */
 const THEMES: [Category, RegExp][] = [
   ['associatif', /(?<!\ben |\bmaison des )\bassociations?\b(?! (d.(idees|images)|avec|de (mots|couleurs|malfaiteurs)))|\bassociati(f|ve)s?\b|\bcomites? des fetes\b|\bbenevoles?\b|\bfoyer rural\b/],
-  ['residence', /\bresidences? (d.)?(artist|creation|choregraph|theatral|musical|croisee)|\b(sortie|restitution|fin) de (leur |la )?residence|\bartistes? en residence|\b(accueillie?s?|compagnies?) en residence/],
+  ['residence', /\bresidences? (d.|de )?(artist|creation|recherche|territoire|ecriture|choregraph|theatral|musical|croisee)|\b(sortie|restitution|fin) de (leur |la )?residence|\bartistes? en residence|\b(accueillie?s?|compagnies?|collectif) en residence/],
 ]
 export const THEME_NAMES = THEMES.map(([t]) => t)
 export const isTheme = (c: string): boolean => (THEME_NAMES as string[]).includes(c)
