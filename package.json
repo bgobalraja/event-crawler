@@ -7,6 +7,10 @@
   "scripts": {
     "collect": "node src/collect.ts",
     "start": "node src/server.ts",
+    "db:backup": "node scripts/db-backup.ts",
+    "db:restore": "node scripts/db-restore.ts",
+    "app:update": "node scripts/app-update.ts",
+    "app:try": "node scripts/app-try.ts",
     "test": "node --test test/*.test.ts"
   }
 }
