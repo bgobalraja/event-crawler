@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { plain, toParis } from './normalize.ts'
+import { isTheme, plain, THEME_NAMES, toParis } from './normalize.ts'
 import { SOURCES } from './sources/index.ts'
 
 export interface Query {
@@ -26,6 +26,10 @@ export function ftsQuery(q: string): string {
   }).join(' AND ')
 }
 
+/** Un thème (associatif, résidence) se lit dans les mots-clés, en plus de la catégorie principale. */
+const THEMED = `e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH ?)`
+const inCategory = (c: string): [string, string] => isTheme(c) ? [THEMED, `tags : ${c}`] : ['e.category = ?', c]
+
 const isDay = (s?: string): s is string => !!s && /^\d{4}-\d\d-\d\d$/.test(s)
 
 function where(p: Query): { sql: string; args: (string | number)[]; fts: boolean; from: string; to: string } {
@@ -38,7 +42,10 @@ function where(p: Query): { sql: string; args: (string | number)[]; fts: boolean
   if (match) { cond.push('events_fts MATCH ?'); args.push(match) }
   // Dons du sang, emploi, stages de conduite : seulement si on les demande.
   if (!match && !p.category?.length) cond.push("e.category <> 'pratique'")
-  if (p.category?.length) { cond.push(`e.category IN (${p.category.map(() => '?')})`); args.push(...p.category) }
+  if (p.category?.length) {
+    const any = p.category.map(inCategory)
+    cond.push(`(${any.map(([sql]) => sql).join(' OR ')})`); args.push(...any.map(([, arg]) => arg))
+  }
   if (p.free) cond.push('e.is_free = 1')
   if (p.city) { cond.push('e.city = ? COLLATE NOCASE'); args.push(p.city) }
   if (p.maxKm) { cond.push('e.distance_km <= ?'); args.push(p.maxKm) }
@@ -82,8 +89,15 @@ export function days(db: DatabaseSync, month: string, p: Query): Record<string, 
 export function facets(db: DatabaseSync) {
   const now = toParis(new Date())
   const live = 'FROM events e WHERE dup_of IS NULL AND EXISTS (SELECT 1 FROM occurrences o WHERE o.event_id = e.id AND o.end >= ?)'
+  const categories = db.prepare(`SELECT category name, count(*) n ${live} GROUP BY category`).all(now) as { name: string; n: number }[]
+  for (const name of THEME_NAMES) {
+    const { n } = db.prepare(`SELECT count(*) n ${live} AND ${THEMED}`).get(now, `tags : ${name}`) as { n: number }
+    const row = categories.find(c => c.name === name)
+    if (row) row.n = n
+    else if (n) categories.push({ name, n })
+  }
   return {
-    categories: db.prepare(`SELECT category name, count(*) n ${live} GROUP BY category ORDER BY n DESC`).all(now),
+    categories: categories.sort((a, b) => b.n - a.n),
     cities: db.prepare(`SELECT city name, count(*) n ${live} AND city IS NOT NULL GROUP BY city COLLATE NOCASE ORDER BY n DESC, city`).all(now),
     runs: (db.prepare('SELECT * FROM runs ORDER BY source').all() as { source: string }[]).map(r => ({ ...r, label: SOURCES.find(s => s.id === r.source)?.label ?? r.source })),
   }
