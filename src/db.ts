@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { classify, distanceKm, parseFree, plain, safeUrl } from './normalize.ts'
+import { classify, distanceKm, parseFree, plain, safeUrl, themes } from './normalize.ts'
 import type { EventInput } from './types.ts'
 
 export const DB_PATH = process.env.DB_PATH ?? new URL('../data/events.db', import.meta.url).pathname
@@ -56,7 +56,7 @@ export function upsert(db: DatabaseSync, e: EventInput): number | null {
   for (const o of e.occurrences) occ.run(id, o.start, o.end < o.start ? o.start : o.end)
   db.prepare('DELETE FROM events_fts WHERE rowid = ?').run(id)
   db.prepare('INSERT INTO events_fts (rowid, title, tags, place, description) VALUES (?,?,?,?,?)').run(
-    id, plain(e.title), plain(`${keywords} ${category.replace('-', ' ')}`), plain([e.venue, e.address, e.city].filter(Boolean).join(' ')), plain(description))
+    id, plain(e.title), plain([keywords, category.replace('-', ' '), ...(category === 'pratique' ? [] : themes(e.title, description))].join(' ')), plain([e.venue, e.address, e.city].filter(Boolean).join(' ')), plain(description))
   return id
 }
 
